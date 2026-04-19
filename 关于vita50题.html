@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>你有多了解VITA</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,"PingFang SC",sans-serif}
+        body{background:#f0f7ff;padding:20px}
+        .page{max-width:600px;margin:0 auto;background:#fff;padding:30px;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,0.05)}
+        .center{text-align:center}
+        .title{font-size:24px;color:#1890ff;margin-bottom:26px}
+        .name-input{margin-bottom:20px}
+        .name-input label{display:block;font-size:15px;margin-bottom:6px}
+        .name-input input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:16px}
+        .btn{width:100%;padding:14px;background:#1890ff;color:#fff;border:none;border-radius:12px;font-size:16px;cursor:pointer;margin-top:10px}
+        .del-btn{background:#ff4d4f!important;}
+        .test-page{display:none}
+        .question{margin-bottom:22px;padding:16px;border:1px solid #e6f7ff;border-radius:12px}
+        .q-text{font-size:16px;margin-bottom:12px;font-weight:500}
+        .opt{display:block;padding:10px 14px;border:1px solid #eee;border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:15px;transition:0.2s}
+        .opt-correct{background:#e6ffec;border-color:#4ade80;color:#166534}
+        .opt-wrong{background:#fff1f1;border-color:#f87171;color:#991b1b}
+        .opt-disabled{cursor:not-allowed;opacity:0.85}
+        .result-page,.rank-page{display:none}
+        .result-box,.rank-box{padding:24px;background:#e6f7ff;border-radius:12px;margin-top:20px}
+        .result-title,.rank-title{font-size:20px;color:#1890ff;margin-bottom:16px;text-align:center}
+        .result-item{margin:10px 0;font-size:16px;line-height:1.6}
+        .rank-block{margin:15px 0;padding:12px;background:#fff;border-radius:10px}
+        .rank-item{display:flex;justify-content:space-between;padding:8px 0;font-size:15px;border-bottom:1px solid #f0f0f0;align-items:center}
+        .rank-item:last-child{border-bottom:none}
+        /* 核心加固：删除按钮默认隐藏，朋友看不到 */
+        .rank-del{display:none;padding:4px 8px;background:#ff4d4f;color:#fff;border:none;border-radius:4px;font-size:12px;cursor:pointer}
+        .admin-mode .rank-del{display:inline-block}
+        .final-level{font-size:18px;color:#1890ff;font-weight:bold;margin:15px 0;text-align:center}
+    </style>
+</head>
+<body>
+<!-- 首页：输入姓名 -->
+<div class="name-page page center">
+    <h1 class="title">你有多了解VITA</h1>
+    <div class="name-input">
+        <label>请输入你的名字</label>
+        <input type="text" id="userName" placeholder="输入名字">
+    </div>
+    <button class="btn" onclick="startTest()">开始测试</button>
+    <button class="btn" style="background:#69b1ff;margin-top:15px" onclick="showRank()">查看排行榜</button>
+</div>
+<!-- 答题页 50题（完全保留你的原版内容） -->
+<div class="test-page page">
+    <h2 class="title">请开始答题</h2>
+    <div class="question" data-answer="V"><div class="q-text">1. 我的名字是</div><div class="options"><label class="opt"><input type="radio" name="q1">vita</label><label class="opt"><input type="radio" name="q1">vati</label><label class="opt"><input type="radio" name="q1">ativ</label><label class="opt"><input type="radio" name="q1">Itva</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">2. vita最喜欢的天气是</div><div class="options"><label class="opt"><input type="radio" name="q2">不是很炎热的晴天</label><label class="opt"><input type="radio" name="q2">狂风暴雨的强对流天气</label><label class="opt"><input type="radio" name="q2">灰蒙蒙的阴天</label><label class="opt"><input type="radio" name="q2">南风天（真的有人会选这个嘛？？）</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">3. vita的生日是哪一个月</div><div class="options"><label class="opt"><input type="radio" name="q3">13月</label><label class="opt"><input type="radio" name="q3">7月</label><label class="opt"><input type="radio" name="q3">8月</label><label class="opt"><input type="radio" name="q3">12月</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">4. vita最近一次测出的mbti是什么</div><div class="options"><label class="opt"><input type="radio" name="q4">ENFJ</label><label class="opt"><input type="radio" name="q4">INFP</label><label class="opt"><input type="radio" name="q4">ISFJ</label><label class="opt"><input type="radio" name="q4">ESTJ</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">5. vita最喜欢哪一种奶茶</div><div class="options"><label class="opt"><input type="radio" name="q5">抹茶星冰乐</label><label class="opt"><input type="radio" name="q5">杨枝甘露</label><label class="opt"><input type="radio" name="q5">葡萄/西柚/柠檬果茶</label><label class="opt"><input type="radio" name="q5">珍珠牛乳茶</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">6. vita没有尝试过哪一个爱好</div><div class="options"><label class="opt"><input type="radio" name="q6">小提琴</label><label class="opt"><input type="radio" name="q6">网球</label><label class="opt"><input type="radio" name="q6">钢琴</label><label class="opt"><input type="radio" name="q6">中国舞</label></div></div>
+    <div class="question" data-answer="A"><div class="q-text">7. vita更喜欢哪一种自然景观</div><div class="options"><label class="opt"><input type="radio" name="q7">一望无际的草原</label><label class="opt"><input type="radio" name="q7">热带风情海滩</label><label class="opt"><input type="radio" name="q7">冰山，冰川，极寒之地</label><label class="opt"><input type="radio" name="q7">山，尤其是庞大的山脉</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">8. vita哪一门课学的最好</div><div class="options"><label class="opt"><input type="radio" name="q8">经济</label><label class="opt"><input type="radio" name="q8">生物</label><label class="opt"><input type="radio" name="q8">地理</label><label class="opt"><input type="radio" name="q8">神圣的数学</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">9. vita曾学习过哪一小语种</div><div class="options"><label class="opt"><input type="radio" name="q9">日语</label><label class="opt"><input type="radio" name="q9">德语</label><label class="opt"><input type="radio" name="q9">西班牙语</label><label class="opt"><input type="radio" name="q9">法语</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">10. vita最想去的城市</div><div class="options"><label class="opt"><input type="radio" name="q10">纽约</label><label class="opt"><input type="radio" name="q10">京都</label><label class="opt"><input type="radio" name="q10">巴黎</label><label class="opt"><input type="radio" name="q10">悉尼</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">11. vita的作息时间</div><div class="options"><label class="opt"><input type="radio" name="q11">日日夜夜直接熬穿！</label><label class="opt"><input type="radio" name="q11">睁着眼就到12:00了但是早上7:00会早早起来</label><label class="opt"><input type="radio" name="q11">21:00睡，6:30起（我是早睡早起的人）</label><label class="opt"><input type="radio" name="q11">随心所欲</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">12. 最近vita在玩什么游戏</div><div class="options"><label class="opt"><input type="radio" name="q12">绝区零</label><label class="opt"><input type="radio" name="q12">mc</label><label class="opt"><input type="radio" name="q12">鸣潮</label><label class="opt"><input type="radio" name="q12">明日方舟</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">13. 以下哪一件物品不是vita常用的学习用品</div><div class="options"><label class="opt"><input type="radio" name="q13">词典笔</label><label class="opt"><input type="radio" name="q13">便签</label><label class="opt"><input type="radio" name="q13">自动铅笔</label><label class="opt"><input type="radio" name="q13">电脑（这个也算学习用品吧）</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">14. vita的微信名是</div><div class="options"><label class="opt"><input type="radio" name="q14">pemopemo</label><label class="opt"><input type="radio" name="q14">mopemope</label><label class="opt"><input type="radio" name="q14">实名上网</label><label class="opt"><input type="radio" name="q14">微信名就是微信名啊</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">15. vita看的第一部动漫是什么</div><div class="options"><label class="opt"><input type="radio" name="q15">樱桃小丸子</label><label class="opt"><input type="radio" name="q15">美少女战士</label><label class="opt"><input type="radio" name="q15">名侦探柯南</label><label class="opt"><input type="radio" name="q15">青空</label></div></div>
+    <div class="question" data-answer="A"><div class="q-text">16. vita最害怕</div><div class="options"><label class="opt"><input type="radio" name="q16">黑暗</label><label class="opt"><input type="radio" name="q16">手机没电</label><label class="opt"><input type="radio" name="q16">到处乱爬的虫子</label><label class="opt"><input type="radio" name="q16">尖锐的东西戳向眼睛</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">17. vita最喜欢哪种氛围</div><div class="options"><label class="opt"><input type="radio" name="q17">和朋友在夏天的夜晚，操场上散步、大笑</label><label class="opt"><input type="radio" name="q17">下雨天静静坐在床上看电影</label><label class="opt"><input type="radio" name="q17">一个人望着夕阳发呆</label><label class="opt"><input type="radio" name="q17">参加一场玩到疯的聚会</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">18. 哪一个品质对vita来说最重要</div><div class="options"><label class="opt"><input type="radio" name="q18">温柔细腻、情绪稳定、包容心强</label><label class="opt"><input type="radio" name="q18">开朗有趣、松弛自在、相处舒服</label><label class="opt"><input type="radio" name="q18">干净低调、做事靠谱、专一认真</label><label class="opt"><input type="radio" name="q18">随便都行，摆烂佛系，爱咋滴咋滴</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">19. vita未来想住的房子</div><div class="options"><label class="opt"><input type="radio" name="q19">新中式白墙黛瓦、东方雅致、木格栅、山水小院</label><label class="opt"><input type="radio" name="q19">现代简约，开阔落地窗、简洁高级、干净利落</label><label class="opt"><input type="radio" name="q19">一层或扁双层别墅，日式庭院，榻榻米房间，原木木地板，大落地窗，自然极简、治愈安静</label><label class="opt"><input type="radio" name="q19">工业风水泥原始、酷帅个性、裸露管线、艺术氛围</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">20. vita考虑工作时因素优先度</div><div class="options"><label class="opt"><input type="radio" name="q20">兴趣>收入>工作成就感>稳定性</label><label class="opt"><input type="radio" name="q20">收入>工作成就感>稳定性>兴趣</label><label class="opt"><input type="radio" name="q20">稳定性>收入>工作成就感>兴趣</label><label class="opt"><input type="radio" name="q20">工作成就感>兴趣>稳定性>收入</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">21. vita最喜欢的Taylor专辑</div><div class="options"><label class="opt"><input type="radio" name="q21">Fearless</label><label class="opt"><input type="radio" name="q21">speaknow</label><label class="opt"><input type="radio" name="q21">1989</label><label class="opt"><input type="radio" name="q21">RED</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">22. vita更喜欢哪种旅行模式</div><div class="options"><label class="opt"><input type="radio" name="q22">特种兵旅游，每个景点不到10分钟</label><label class="opt"><input type="radio" name="q22">有框架，按心情慢悠悠逛</label><label class="opt"><input type="radio" name="q22">探索酒店设施</label><label class="opt"><input type="radio" name="q22">完全不做攻略，想到啥做啥</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">23. vita喜欢逛街吗</div><div class="options"><label class="opt"><input type="radio" name="q23">完全不喜欢</label><label class="opt"><input type="radio" name="q23">人怎么可以不逛街</label><label class="opt"><input type="radio" name="q23">偶尔逛一逛很舒服</label><label class="opt"><input type="radio" name="q23">啥是逛街啊</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">24. 闲暇下午，vita更倾向做什么</div><div class="options"><label class="opt"><input type="radio" name="q24">回宿舍睡大觉</label><label class="opt"><input type="radio" name="q24">打球</label><label class="opt"><input type="radio" name="q24">在学校里走一走</label><label class="opt"><input type="radio" name="q24">一个人安安静静自习</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">25. 面对珍惜的好友，vita的相处模式</div><div class="options"><label class="opt"><input type="radio" name="q25">相处舒服、彼此真实，有边界感</label><label class="opt"><input type="radio" name="q25">社交随缘，懒得费心维系</label><label class="opt"><input type="radio" name="q25">互相包容、情绪契合</label><label class="opt"><input type="radio" name="q25">三观合拍、话题超多</label></div></div>
+    <div class="question" data-answer="A"><div class="q-text">26. 微小的美好能让vita开心很久吗</div><div class="options"><label class="opt"><input type="radio" name="q26">只会开心一会</label><label class="opt"><input type="radio" name="q26">极少数会</label><label class="opt"><input type="radio" name="q26">随缘</label><label class="opt"><input type="radio" name="q26">会让我开心很久的</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">27. 氛围感、文案歌词很容易戳中vita吗</div><div class="options"><label class="opt"><input type="radio" name="q27">不太容易，更在意现实</label><label class="opt"><input type="radio" name="q27">偶尔会，看心情</label><label class="opt"><input type="radio" name="q27">非常容易，共情力很强</label><label class="opt"><input type="radio" name="q27">完全不会</label></div></div>
+    <div class="question" data-answer="A"><div class="q-text">28. 听歌对vita而言是</div><div class="options"><label class="opt"><input type="radio" name="q28">打发时间</label><label class="opt"><input type="radio" name="q28">树立人设</label><label class="opt"><input type="radio" name="q28">治愈情绪</label><label class="opt"><input type="radio" name="q28">寄托心情的精神解药</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">29. 晚风晚霞能抚平vita的烦躁吗</div><div class="options"><label class="opt"><input type="radio" name="q29">越看越烦</label><label class="opt"><input type="radio" name="q29">非常快速，妙手回春</label><label class="opt"><input type="radio" name="q29">不太能，很平常</label><label class="opt"><input type="radio" name="q29">天空也跟我作对</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">30. vita更喜欢的生日礼物</div><div class="options"><label class="opt"><input type="radio" name="q30">jellycat挂件</label><label class="opt"><input type="radio" name="q30">好看的衣服</label><label class="opt"><input type="radio" name="q30">文艺精美小本子</label><label class="opt"><input type="radio" name="q30">大自然味道的香薰</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">31. vita最接受不了什么</div><div class="options"><label class="opt"><input type="radio" name="q31">当面恶意挑衅</label><label class="opt"><input type="radio" name="q31">造我的谣言</label><label class="opt"><input type="radio" name="q31">把秘密添油加醋说出去</label><label class="opt"><input type="radio" name="q31">背刺</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">32. vita理想中的暑假</div><div class="options"><label class="opt"><input type="radio" name="q32">去远方拍纪录片+自律提升</label><label class="opt"><input type="radio" name="q32">宅家写作业、看电影看书</label><label class="opt"><input type="radio" name="q32">和朋友长旅行十几天</label><label class="opt"><input type="radio" name="q32">上补习班卷死别人</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">33. vita对做计划的态度</div><div class="options"><label class="opt"><input type="radio" name="q33">规划好每一件事</label><label class="opt"><input type="radio" name="q33">完全不做，随缘</label><label class="opt"><input type="radio" name="q33">偶尔做，不迷茫</label><label class="opt"><input type="radio" name="q33">不做也能记得</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">34. vita最喜欢的水果</div><div class="options"><label class="opt"><input type="radio" name="q34">草莓</label><label class="opt"><input type="radio" name="q34">芒果</label><label class="opt"><input type="radio" name="q34">西瓜</label><label class="opt"><input type="radio" name="q34">葡萄</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">35. vita追完剧没走出来会</div><div class="options"><label class="opt"><input type="radio" name="q35">看各种电影解析</label><label class="opt"><input type="radio" name="q35">再看一遍感人片段</label><label class="opt"><input type="radio" name="q35">出门看风景平复</label><label class="opt"><input type="radio" name="q35">立刻看下一部剧</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">36. vita最喜欢的科幻电影</div><div class="options"><label class="opt"><input type="radio" name="q36">流浪地球</label><label class="opt"><input type="radio" name="q36">沙丘</label><label class="opt"><input type="radio" name="q36">星际穿越</label><label class="opt"><input type="radio" name="q36">银翼杀手</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">37. vita疑似对什么过敏</div><div class="options"><label class="opt"><input type="radio" name="q37">自助海鲜</label><label class="opt"><input type="radio" name="q37">海底捞菌子汤</label><label class="opt"><input type="radio" name="q37">桃花花粉</label><label class="opt"><input type="radio" name="q37">脱脂牛奶</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">38. vita最喜欢朋友的相处方式</div><div class="options"><label class="opt"><input type="radio" name="q38">真心换真心，坦诚相待，偶尔请我吃吃的</label><label class="opt"><input type="radio" name="q38">控制欲犯了（bushi</label><label class="opt"><input type="radio" name="q38">天天陪我聊天</label><label class="opt"><input type="radio" name="q38">事事迁就我</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">39. vita日常穿搭偏好</div><div class="options"><label class="opt"><input type="radio" name="q39">精致搭配，注重风格</label><label class="opt"><input type="radio" name="q39">随便抓一件能穿就行</label><label class="opt"><input type="radio" name="q39">只穿品牌衣服</label><label class="opt"><input type="radio" name="q39">紧跟潮流穿搭</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">40. vita对待摄影的态度</div><div class="options"><label class="opt"><input type="radio" name="q40">专业拍摄，追求大片</label><label class="opt"><input type="radio" name="q40">本质是记录生活，有机会拍好看的就抓住</label><label class="opt"><input type="radio" name="q40">从不拍照，讨厌摄影</label><label class="opt"><input type="radio" name="q40">只拍自拍</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">41. 收到真诚夸奖，vita内心感受</div><div class="options"><label class="opt"><input type="radio" name="q41">非常开心，欣然接受，</label><label class="opt"><input type="radio" name="q41">哥们儿别捧杀我</label><label class="opt"><input type="radio" name="q41">觉得很尴尬</label><label class="opt"><input type="radio" name="q41">完全不在意</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">42. 出门必带的小物件</div><div class="options"><label class="opt"><input type="radio" name="q42">耳机</label><label class="opt"><input type="radio" name="q42">纸巾、驱蚊水之类的</label><label class="opt"><input type="radio" name="q42">小相机</label><label class="opt"><input type="radio" name="q42">充电宝</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">43. 房间/桌面整理习惯</div><div class="options"><label class="opt"><input type="radio" name="q43">完全不管，凌乱自由生长</label><label class="opt"><input type="radio" name="q43">乱中有序，自己舒服就好</label><label class="opt"><input type="radio" name="q43">偶尔整理，大多凌乱</label><label class="opt"><input type="radio" name="q43">有强迫症，必须整洁</label></div></div>
+    <div class="question" data-answer="I"><div class="q-text">44. vita朋友圈签名来自哪首歌</div><div class="options"><label class="opt"><input type="radio" name="q44">blankspace</label><label class="opt"><input type="radio" name="q44">You are on your own, kid</label><label class="opt"><input type="radio" name="q44">dress</label><label class="opt"><input type="radio" name="q44">forever&always</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">45. vita更喜欢...?</div><div class="options"><label class="opt"><input type="radio" name="q45">清晨微光</label><label class="opt"><input type="radio" name="q45">夜晚星空</label><label class="opt"><input type="radio" name="q45">傍晚蓝调</label><label class="opt"><input type="radio" name="q45">都不喜欢</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">46. vita的听歌模式</div><div class="options"><label class="opt"><input type="radio" name="q46">仅单曲循环</label><label class="opt"><input type="radio" name="q46">仅随机播放</label><label class="opt"><input type="radio" name="q46">单曲循环+随机播放</label><label class="opt"><input type="radio" name="q46">按顺序播放</label></div></div>
+    <div class="question" data-answer="T"><div class="q-text">47. vita的近视度数</div><div class="options"><label class="opt"><input type="radio" name="q47">不近视，戴无框眼镜</label><label class="opt"><input type="radio" name="q47">100-200度</label><label class="opt"><input type="radio" name="q47">200-300度</label><label class="opt"><input type="radio" name="q47">1000度</label></div></div>
+    <div class="question" data-answer="A"><div class="q-text">48. vita打球更喜欢单打还是双打</div><div class="options"><label class="opt"><input type="radio" name="q48">还好吧</label><label class="opt"><input type="radio" name="q48">3v3</label><label class="opt"><input type="radio" name="q48">双打有趣，单打太累</label><label class="opt"><input type="radio" name="q48">更喜欢单打</label></div></div>
+    <div class="question" data-answer="V"><div class="q-text">49. 你是vita的好朋友吗</div><div class="options"><label class="opt"><input type="radio" name="q49">是！</label><label class="opt"><input type="radio" name="q49">可能是</label><label class="opt"><input type="radio" name="q49">全都去选A</label><label class="opt"><input type="radio" name="q49">不认识</label></div></div>
+    <div class="question" data-answer="A"><div class="q-text">50. vita期中是否会复习</div><div class="options"><label class="opt"><input type="radio" name="q50">我是那种会复习的人吗</label><label class="opt"><input type="radio" name="q50">全力以赴</label><label class="opt"><input type="radio" name="q50">我是天才</label><label class="opt"><input type="radio" name="q50">嘴上说说，实际稍微复习了</label></div></div>
+    <button class="btn" onclick="showResult()">提交查看结果</button>
+</div>
+<!-- 结果页（仅总分） -->
+<div class="result-page page">
+    <div class="result-box">
+        <h2 class="result-title">你的了解测试结果</h2>
+        <div id="resultText"></div>
+    </div>
+    <button class="btn" onclick="backHome()">返回首页</button>
+    <button class="btn" style="background:#69b1ff;margin-top:15px" onclick="showRank()">查看排行榜</button>
+</div>
+<!-- 排行榜页面（全量排名+管理员删除功能） -->
+<div class="rank-page page">
+    <div class="rank-box">
+        <!-- 双击这个标题开启管理员模式显示删除按钮 -->
+        <h2 class="rank-title" ondblclick="toggleAdmin()">好友排行榜 📊</h2>
+        <div class="rank-block" id="rankWrap"><strong>总分排行榜</strong><div id="rankTotal"></div></div>
+    </div>
+    <button class="btn" onclick="backHome()">返回首页</button>
+</div>
+<script>
+// 本地存储
+function getRank(){
+    let data = localStorage.getItem("vitaRank");
+    return data ? JSON.parse(data) : [];
+}
+function saveRank(arr){
+    localStorage.setItem("vitaRank",JSON.stringify(arr))
+}
+// 删除单条记录
+function delRank(name){
+    let list = getRank();
+    list = list.filter(item=>item.name!==name);
+    saveRank(list);
+    showRank();
+}
+// 管理员模式：双击标题显示删除按钮
+function toggleAdmin(){
+    document.getElementById("rankWrap").classList.toggle("admin-mode");
+}
+// 页面切换
+function startTest(){
+    let n=document.getElementById("userName").value.trim();
+    if(!n)return alert("请输入名字");
+    document.querySelector(".name-page").style.display="none";
+    document.querySelector(".test-page").style.display="block";
+}
+function backHome(){
+    document.querySelectorAll(".page").forEach(p=>p.style.display="none");
+    document.querySelector(".name-page").style.display="block";
+}
+function showRank(){
+    document.querySelectorAll(".page").forEach(p=>p.style.display="none");
+    document.querySelector(".rank-page").style.display="block";
+    renderRank();
+}
+// 答题锁定
+document.querySelectorAll(".opt").forEach(opt=>{
+    opt.onclick=function(){
+        let p = this.closest(".question");
+        if(p.dataset.done === "1") return;
+        let correctKey = p.dataset.answer;
+        let optList = p.querySelectorAll(".opt");
+        let keyArr = ["V","I","T","A"];
+        optList.forEach((o,idx)=>{
+            let k = keyArr[idx];
+            if(k === correctKey) o.classList.add("opt-correct");
+        });
+        let myIndex = Array.from(optList).indexOf(this);
+        let myKey = keyArr[myIndex];
+        if(myKey!==correctKey) this.classList.add("opt-wrong");
+        optList.forEach(o=>{
+            o.classList.add("opt-disabled");
+            o.style.pointerEvents = "none";
+        });
+        p.dataset.done = "1";
+    }
+});
+// 提交计分+防重复提交
+function showResult(){
+    let name=document.getElementById("userName").value.trim();
+    let qs=document.querySelectorAll(".question");
+    let total=0;
+    let keyArr=["V","I","T","A"];
+    // 判分
+    for(let q of qs){
+        let c=q.dataset.answer;
+        let inp=q.querySelector('input:checked');
+        if(!inp)return alert("请答完所有题目！");
+        let o=inp.closest(".opt");
+        let i=Array.from(q.querySelectorAll(".opt")).indexOf(o);
+        if(keyArr[i]===c)total++;
+    }
+    // 防重复提交
+    let list=getRank();
+    let has=list.some(item=>item.name===name);
+    if(has)return alert("你已经提交过啦，不能重复提交哦！");
+    list.push({name,total});
+    saveRank(list);
+    // 评级
+    let level,emoji;
+    if(total<15){level="普通好友";emoji="😐"}
+    else if(total<25){level="贴心好友";emoji="😊"}
+    else if(total<35){level="知心好友";emoji="✨"}
+    else{level="顶级知己";emoji="🏆"}
+    // 结果
+    let html=`
+        <div class="result-item">姓名：${name}</div>
+        <div class="result-item">总分：${total}/50</div>
+        <div class="final-level">${emoji} 好友等级：${level}</div>
+        <div class="result-item">💡 评价：你一共答对了${total}道题，很了解我啦！</div>
+    `;
+    document.getElementById("resultText").innerHTML=html;
+    document.querySelector(".test-page").style.display="none";
+    document.querySelector(".result-page").style.display="block";
+}
+// 全量排行榜
+function renderRank(){
+    let list=getRank().sort((a,b)=>b.total-a.total);
+    let str="";
+    if(list.length===0)str="<div class='rank-item'>暂无数据</div>";
+    else{
+        list.forEach((item,idx)=>{
+            str+=`<div class="rank-item">
+                <span>${idx+1}. ${item.name}</span>
+                <span>${item.total}分 <button class="rank-del" onclick="delRank('${item.name}')">删除</button></span>
+            </div>`;
+        });
+    }
+    document.getElementById("rankTotal").innerHTML=str;
+}
+</script>
+</body>
+</html>

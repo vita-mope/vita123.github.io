@@ -22,4 +22,4 @@ await writeFile(new URL('index.js', server), worker.replace(
   () => 'const assets = ' + JSON.stringify(assets) + ';'
 ));
 await cp(new URL('.openai/', root), new URL('.openai/', dist), { recursive: true });
-await cp(new URL('server/drizzle/', root), new URL('drizzle/', dist), { recursive: true });
+await cp(new URL('drizzle/', root), new URL('drizzle/', dist), { recursive: true });

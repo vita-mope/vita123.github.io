@@ -8,4 +8,4 @@
 
 ## 部署
 
-GitHub Pages 提供静态页面，留言由公开的 Sites Worker 和 D1 数据库共享。公开页面和独立的 Sites 页面使用同一套留言数据。修改前端时，请同步更新 GitHub 与 Sites 的源码。迁移位于 `server/drizzle/`，运行 `npm run build` 会生成 Sites 所需的 `dist/`。如果迁移到不同域名，需要同步调整 `guestbook.js` 里的 API 域名，以及 `server/index.mjs` 的 GitHub 来源设置。
+GitHub Pages 提供静态页面，留言由公开的 Sites Worker 和 D1 数据库共享。公开页面和独立的 Sites 页面使用同一套留言数据。修改前端时，请同步更新 GitHub 与 Sites 的源码。迁移位于 `drizzle/`，运行 `npm run build` 会生成 Sites 所需的 `dist/`。如果迁移到不同域名，需要同步调整 `guestbook.js` 里的 API 域名，以及 `server/index.mjs` 的 GitHub 来源设置。

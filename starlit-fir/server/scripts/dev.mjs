@@ -7,7 +7,7 @@ import './build.mjs';
 const { default: worker } = await import('../../dist/server/index.js');
 
 const sqlite = new DatabaseSync(process.env.FIR_DEV_DB || ':memory:');
-sqlite.exec(await readFile(new URL('../drizzle/0000_guestbook.sql', import.meta.url), 'utf8'));
+sqlite.exec(await readFile(new URL('../../drizzle/0000_guestbook.sql', import.meta.url), 'utf8'));
 const DB = {
   prepare(query) {
     return {

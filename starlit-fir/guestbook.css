@@ -1,0 +1,139 @@
+:root {
+  --gold: #f5d899;
+  --cream: #f8f2e5;
+  --muted: #bfb39b;
+  --line: #423625;
+  --panel: #14120e;
+}
+
+.fir-heading {
+  position: fixed;
+  inset: max(23px, env(safe-area-inset-top)) 16px auto;
+  text-align: center;
+  pointer-events: none;
+}
+.fir-heading h1 {
+  margin: 0;
+  color: var(--cream);
+  font: 600 clamp(1.65rem, 5vw, 2.35rem)/1.2 "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+  letter-spacing: .16em;
+  text-indent: .16em;
+}
+.fir-heading p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.stage {
+  position: fixed;
+  inset: 98px 0 max(117px, calc(env(safe-area-inset-bottom) + 104px));
+}
+.lights { position: absolute; inset: 0; pointer-events: none; }
+.light {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
+  pointer-events: auto;
+  border: 0;
+}
+.light::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 36%, #fff 5%, var(--glow) 44%, #271606 100%);
+  border: 1px solid var(--glow);
+  box-shadow: 0 0 6px 2px var(--glow), 0 0 20px 2px var(--glow);
+}
+.light:hover, .light:focus-visible {
+  outline: 1px solid var(--glow);
+  background: #1d170dbb;
+  opacity: 1 !important;
+}
+.light:focus-visible { z-index: 99 !important; }
+.guest-controls {
+  bottom: max(65px, calc(env(safe-area-inset-bottom) + 52px));
+  width: max-content;
+}
+.guest-controls button, dialog button {
+  font-size: .875rem;
+  letter-spacing: normal;
+}
+button.primary {
+  background: var(--gold);
+  color: #24180b;
+  font-weight: 650;
+  padding-inline: 17px;
+}
+button.primary:hover, button.primary:focus-visible {
+  color: #24180b;
+  background: #fff0bd;
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+button:disabled { opacity: .5; cursor: default; }
+dialog {
+  width: min(460px, calc(100% - 28px));
+  max-height: min(82dvh, 670px);
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--cream);
+  box-shadow: 0 16px 64px #0008;
+  overflow: auto;
+}
+dialog::backdrop { background: #0009; }
+.dialog-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.dialog-head h2 { font-size: 1.25rem; margin: 0; overflow-wrap: anywhere; }
+.field { display: block; margin-top: 15px; }
+.field input, .field textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--cream);
+  background: #0b0a08;
+  font: inherit;
+}
+.field textarea { min-height: 112px; resize: vertical; }
+input:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); }
+#char-count { display: block; text-align: right; color: var(--muted); font-size: .875rem; margin-top: 5px; }
+.hint, .message-date, .list-status {
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.form-error { color: #ffbfaa; }
+.message-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.message-list { padding: 0; list-style: none; }
+.message-list li + li { border-top: 1px solid var(--line); }
+.message-list button {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 7em) minmax(0, 1fr);
+  text-align: left;
+  border-radius: 9px;
+}
+.message-list strong, .message-list span { overflow: hidden; text-overflow: ellipsis; }
+.message-list strong { color: var(--gold); }
+.list-nav { display: flex; flex-wrap: wrap; justify-content: space-between; }
+@media (max-height: 480px) {
+  .fir-heading { top: 8px; }
+  .fir-heading p { margin-top: 4px; }
+  .stage { top: 66px; }
+}
+@media (max-height: 480px) and (min-width: 460px) {
+  .stage { bottom: 61px; }
+  .guest-controls { bottom: 10px; left: auto; right: 6px; transform: none; }
+  .controls:not(.guest-controls) { bottom: 10px; left: 6px; transform: none; }
+}

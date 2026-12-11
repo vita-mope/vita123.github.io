@@ -1,0 +1,9 @@
+{
+  "name": "starlit-fir-guestbook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node server/scripts/build.mjs",
+    "dev": "node server/scripts/dev.mjs"
+  }
+}

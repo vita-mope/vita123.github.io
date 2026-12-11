@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>星芒圣诞树 · 留言灯</title>
+<meta name="description" content="把想说的话挂成一盏灯。点亮粒子圣诞树，也读读树上的留言。">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
+  body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: 0; }
+  canvas:active { cursor: grabbing; }
+  canvas:focus-visible { outline: 1px solid #706140; outline-offset: -5px; }
+  .controls { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 5px; padding: 2px 4px; border-radius: 32px; background: #000; }
+  button { color: #b8ac97; background: transparent; border: 1px solid transparent; border-radius: 30px;
+    min-height: 42px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+    font: 12px/1 system-ui, -apple-system, "PingFang SC", sans-serif; white-space: nowrap; letter-spacing: .08em; }
+  button:hover, button:focus-visible { border-color: #594d36; color: #ffe6ac; outline: 0; }
+  button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+  .divider { width: 1px; height: 12px; background: #3c352a; }
+  [hidden] { display: none !important; }
+  .sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+</style>
+<link rel="stylesheet" href="./guestbook.css">
+</head>
+<body>
+<header class="fir-heading">
+  <h1>星芒圣诞树</h1>
+  <p id="tree-status" role="status">正在寻找树上的留言灯…</p>
+</header>
+<main class="stage">
+<canvas id="scene" tabindex="0" aria-label="发光的三维粒子圣诞树。拖动可旋转，也可以使用方向键。空格暂停或继续，R 重新聚合。"></canvas>
+<div class="lights" id="lights" aria-label="树上的留言灯"></div>
+</main>
+<nav class="controls guest-controls" aria-label="圣诞树留言">
+  <button class="primary" id="write-message">挂一盏留言灯</button>
+  <button id="browse-messages">读留言</button>
+</nav>
+<nav class="controls" aria-label="动画控制">
+  <button id="replay" title="重新聚合 (R)">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.1 7.2A6.2 6.2 0 1 1 4 12M4 3.8v3.9h3.9"/></svg>重新聚合
+  </button>
+  <span class="divider" aria-hidden="true"></span>
+  <button id="pause" title="暂停或继续（空格）">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><g id="pauseIcon"><path d="M7 4.5v11m6-11v11"/></g><path id="playIcon" hidden d="m6.5 4.7 8.4 5.3-8.4 5.3z"/></svg><span id="pauseLabel">暂停</span>
+  </button>
+</nav>
+<dialog id="write-dialog" aria-labelledby="write-title">
+  <div class="dialog-head">
+    <h2 id="write-title">挂一盏留言灯</h2>
+    <button type="button" data-close aria-label="关闭">关闭</button>
+  </div>
+  <form id="message-form">
+    <p class="hint">留言会公开展示。请勿填写真实姓名、联系方式或其他个人信息。</p>
+    <label><input type="checkbox" id="anonymous" checked> 匿名留言</label>
+    <label class="field" id="nickname-field" hidden>昵称
+      <input id="nickname" autocomplete="off" disabled>
+    </label>
+    <label class="field">想说的话
+      <textarea id="message" rows="5" aria-describedby="char-count" required></textarea>
+    </label>
+    <span id="char-count">0 / 500</span>
+    <p id="form-error" class="form-error" role="alert" hidden></p>
+    <button class="primary" id="send-message" type="submit">点亮这盏灯</button>
+  </form>
+</dialog>
+<dialog id="list-dialog" aria-labelledby="list-title">
+  <div class="dialog-head">
+    <h2 id="list-title">树上的留言</h2>
+    <button type="button" data-close aria-label="关闭">关闭</button>
+  </div>
+  <p class="list-status" id="list-status" role="status"></p>
+  <ul class="message-list" id="message-list"></ul>
+  <nav class="list-nav" aria-label="留言翻页">
+    <button type="button" id="latest-messages" hidden>回到最新</button>
+    <button type="button" id="refresh-messages">刷新</button>
+    <button type="button" id="older-messages" hidden>更早的留言</button>
+  </nav>
+</dialog>
+<dialog id="read-dialog" aria-labelledby="read-title">
+  <div class="dialog-head">
+    <h2 id="read-title"></h2>
+    <button type="button" data-close aria-label="关闭">关闭</button>
+  </div>
+  <p class="message-date" id="read-date"></p>
+  <p class="message-body" id="read-body"></p>
+</dialog>
+<noscript>请在浏览器中启用 JavaScript 以运行动画。</noscript>
+<script>
+(() => {
+  'use strict';
+  let canvas = document.getElementById('scene');
+  const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const smooth = t => t * t * (3 - 2 * t);
+  let seed = 241225;
+  function random() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
+  const between = (a, b) => mix(a, b, random());
+  const particles = [];
+  const colors = {
+    forest: [0.09,0.36,0.23], spruce: [0.12,0.57,0.37], jade: [0.21,0.66,0.46],
+    tip: [0.48,0.85,0.63], frost: [0.73,0.90,0.74], bark: [0.42,0.24,0.12],
+    amber: [1.00,0.53,0.14], gold: [1.00,0.77,0.36], champagne: [1.00,0.92,0.68],
+    ruby: [0.90,0.13,0.20], red: [1.00,0.26,0.17], bronze: [0.93,0.48,0.24]
+  };
+  // Shape IDs: a grain, a lamp, a tiny diffraction spike, and a glass ornament.
+  function add(x,y,z,color,size,shape=0,brightness=1,star=false) {
+    const level = clamp((y+1.25)/2.8, 0, 1);
+    const phase = between(0,TAU), lane = Math.floor(random()*4);
+    const startRadius=between(.52,2.06), startAngle=lane*TAU/4+startRadius*1.9+level*.82+between(-.20,.20);
+    particles.push({ x,y,z,color,size,shape,brightness,star,
+      radius: Math.hypot(x,z), angle: Math.atan2(z,x),
+      startRadius, startAngle,
+      startY: -.24+.78*(level-.4)+.43*startRadius*Math.sin(startAngle-.20)+between(-.15,.15),
+      delay: .08 + level*2.15 + between(0,.94) + (star ? .45 : 0),
+      duration: between(2.45,3.16), phase, twinkle: between(.8,2.0),
+      drift: between(.82,1.30), looseLight: random()<.17 ? 1.05 : between(.24,.60)
+    });
+  }
+  function polar(a, r, side, y, color, size, shape=0, brightness=1) {
+    const c=Math.cos(a), s=Math.sin(a);
+    add(c*r-s*side, y, s*r+c*side, color, size, shape, brightness);
+  }
+  // Build individual boughs, then branchlets, then little sprays of needles.
+  for (let level=0; level<17; level++) {
+    const u=level/16, envelope=.875*Math.pow(1-u*.975,.82);
+    const boughs=Math.round(18-10*u), offset=level*2.39996;
+    const rootY=-1.025+level*.134;
+    for (let branch=0; branch<boughs; branch++) {
+      const angle=offset+TAU*branch/boughs+between(-.07,.07), length=envelope*between(.87,1.08);
+      const bend=between(-.11,.11)*length, drop=between(.11,.21)*Math.pow(1-u*.84,.65);
+      const base=rootY+between(-.035,.035), rise=between(.025,.07)*(1-u*.60);
+      const tipY = t => base-drop*Math.sin(t*Math.PI*.85)+rise*t*t;
+      for(let k=0;k<14;k++) {
+        const t=k/13;
+        polar(angle,length*t,bend*t*t,tipY(t),colors.forest,between(1.2,2.1),0,between(.67,1.04));
+      }
+      const pairs=4+Math.round(2*(1-u));
+      for(let k=1;k<=pairs;k++) {
+        const t=(k-.42)/pairs;
+        for(const sign of [-1,1]) {
+          const wing=length*(.032+.195*Math.pow(1-t,.61))*between(.77,1.23);
+          const sweep=length*(.055+.16*(1-t))*between(.75,1.18);
+          const lift=rise*(.6+random()) + wing*.055;
+          const count=Math.round(3+2*(1-u));
+          for(let n=0;n<count;n++) {
+            const v=(n+random()*.5)/count;
+            const r=length*t+sweep*v;
+            const side=bend*t*t+sign*wing*v;
+            const y=tipY(t)+lift*v-.018*Math.sin(Math.PI*v);
+            const light=.63+.29*t+.17*v;
+            polar(angle,r,side,y,random()<.55?colors.spruce:colors.jade,between(1.3,2.45),0,light*between(.65,1.13));
+            // Small forks stay registered to each branchlet as the tree turns.
+            {
+              const fork=(n+k)%2 ? -1 : 1;
+              const spread=length*(.012+.023*(1-v))*between(.64,1.35);
+              const end=t*.56+v*.44;
+              const choice=random();
+              const hue=choice<.028&&end>.50 ? colors.frost : choice<.25&&end>.34 ? colors.tip : choice<.70 ? colors.jade : colors.spruce;
+              polar(angle,r+spread*.86,side+fork*spread,y+between(.005,.024)*(1-u*.7),hue,between(1.40,2.95),0,light*between(.68,1.07));
+            }
+          }
+        }
+      }
+    }
+  }
+  // A small trunk anchors the canopy.
+  for(let i=0;i<310;i++) {
+    const a=between(0,TAU), y=between(-1.34,-.9);
+    polar(a,between(.032,.062),0,y,colors.bark,between(1.05,2.3),0,between(.47,1.1));
+  }
+  function canopy(u) { return .879*Math.pow(1-.976*u,.81); }
+  // Three fine strands, loosely braided into one champagne-gold garland.
+  for(let strand=0;strand<3;strand++) {
+    for(let i=0;i<1110;i++) {
+      const u=(i+random()*.7)/1110, a=-.9+TAU*(4.36*u)+.055*Math.sin(15*u);
+      const braid=TAU*16*u+strand*TAU/3;
+      const r=canopy(u)*1.005+.011*Math.cos(braid)*(1-u);
+      const y=-1.09+2.30*u-.031*Math.cos(3*a)*(1-u)+.009*Math.sin(braid)*(1-u);
+      polar(a,r,between(-.004,.004),y,strand===0?colors.champagne:strand===1?colors.gold:colors.amber,between(1.1,2.15),0,between(.52,.95));
+      if(strand===0 && i%13===0) {
+        polar(a,r+.008,0,y,colors.gold,between(12,20),1,between(1.0,1.48));
+        if(i%39===0) polar(a,r+.009,0,y,colors.champagne,between(17,28),2,1.26);
+      }
+      if(i%2===0 && strand===1) {
+        const spread=.013+.014*(1-u);
+        polar(a,r+between(-spread,spread),0,y+between(-spread,spread),colors.gold,between(1.40,3.3),0,between(.56,1.22));
+      }
+    }
+  }
+  // Hanging glass baubles have a directional highlight, a rim and a gold cap.
+  const ornamentColors=[colors.ruby,colors.bronze,colors.gold,colors.red,colors.champagne];
+  for(let i=0;i<102;i++) {
+    const u=1-Math.sqrt(1-(i+.45)/103), a=2.399963*i+between(-.20,.20);
+    const r=canopy(u)*between(.81,1.0), y=-1.085+2.25*u+between(-.017,.017);
+    const hue=ornamentColors[i%ornamentColors.length], diam=between(7.5,15.0)*(1-.40*u);
+    polar(a,r,0,y,hue,diam,3,between(.80,1.0));
+    polar(a,r,0,y+diam*.00192,colors.gold,2.15,0,.82);
+  }
+  for(let i=0;i<445;i++) {
+    const u=1-Math.sqrt(1-random()), a=between(0,TAU), r=canopy(u)*between(.47,1.015);
+    const color=i%6===0?colors.champagne:i%9===0?colors.red:colors.gold;
+    polar(a,r,0,-1.10+u*2.34+between(-.05,.05),color,between(8.0,17.3),1,between(.89,1.38));
+    if(i%8===0) polar(a,r+.001,0,-1.10+u*2.34,color,between(17,33),2,between(.75,1.24));
+  }
+  // The topper is a faceted five-point star, sampled on ten triangular faces.
+  const starY=1.365, outer=.154, inner=outer*.445;
+  const rim=Array.from({length:10},(_,i)=>{
+    const a=Math.PI/2+i*TAU/10, r=i%2 ? inner:outer;
+    return [Math.cos(a)*r,Math.sin(a)*r];
+  });
+  for(let face=0;face<10;face++) {
+    const a=rim[face], b=rim[(face+1)%10], faceLight=[.94,.46,.69,.96,.57,.44,.73,1,.67,.43][face];
+    for(let i=0;i<81;i++) {
+      const t=Math.sqrt(random()), v=random();
+      add(t*mix(a[0],b[0],v),starY+t*mix(a[1],b[1],v),.044*(1-t),face%3===0?colors.champagne:colors.gold,between(.95,1.65),0,faceLight*between(.68,1.07),true);
+    }
+    for(let i=0;i<=27;i++) {
+      const t=i/27;
+      add(mix(a[0],b[0],t),starY+mix(a[1],b[1],t),0,colors.champagne,1.85,0,.90,true);
+      if(face%2===0) add(a[0]*t,starY+a[1]*t,.044*(1-t),colors.gold,1.55,0,.85,true);
+    }
+  }
+  add(0,starY,.045,colors.amber,81,4,.82,true);
+  add(-.006,starY+.005,.047,colors.champagne,51,2,1.38,true);
+  add(0,starY+outer,0,colors.champagne,18,2,1.05,true);
+
+  // One point sprite per particle. The Canvas renderer uses the same projected scene.
+  const vertexSource=`
+    attribute vec2 pos; attribute float size; attribute vec3 rgb; attribute float kind;
+    uniform vec2 view; uniform float density;
+    varying mediump vec3 tint; varying mediump float shape;
+    void main(){
+      gl_Position=vec4(pos.x*2.0/view.x-1.0,1.0-pos.y*2.0/view.y,0.0,1.0);
+      gl_PointSize=size*density; tint=rgb; shape=kind;
+    }`;
+  const fragmentSource=`
+    precision mediump float; varying mediump vec3 tint; varying mediump float shape;
+    void main(){
+      vec2 p=2.0*gl_PointCoord-1.0; float r=length(p);
+      if(r>=1.0) discard;
+      float f;
+      if(shape<0.5) f=1.0-smoothstep(0.20,1.0,r);
+      else if(shape<1.5) f=exp(-6.0*r*r)*0.31+exp(-23.0*r*r)*0.67+exp(-84.0*r*r)*0.92;
+      else if(shape<2.5){
+        vec2 q=abs(p); float ray=exp(-min(q.x,q.y)*36.0)*pow(1.0-r,2.15);
+        f=ray*1.25+exp(-47.0*r*r)*.84+exp(-5.3*r*r)*.16;
+      }else if(shape>3.5){
+        f=.26*exp(-4.4*r*r)+.43*exp(-19.0*r*r);
+      }else{
+        vec2 d=p-vec2(-.34,-.40); float spec=exp(-52.0*dot(d,d));
+        float light=.36+.57*max(0.0,dot(vec3(p,sqrt(max(0.0,1.0-r*r))),normalize(vec3(-.52,-.65,.56))));
+        float rim=.32*exp(-14.0*abs(r-.82)); float a=(1.0-smoothstep(.89,1.0,r));
+        gl_FragColor=vec4((tint*(light+rim)+vec3(1.0,.92,.72)*spec*max(tint.r,max(tint.g,tint.b)))*a,a);
+        return;
+      }
+      gl_FragColor=vec4(tint*f,0.0);
+    }`;
+  function makeGL(gl) {
+    function shader(type,source) {
+      const s=gl.createShader(type); gl.shaderSource(s,source); gl.compileShader(s);
+      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    const program=gl.createProgram();
+    gl.attachShader(program,shader(gl.VERTEX_SHADER,vertexSource));
+    gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragmentSource)); gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    for(const [name,len,offset] of [['pos',2,0],['size',1,2],['rgb',3,3],['kind',1,6]]) {
+      const loc=gl.getAttribLocation(program,name); gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc,len,gl.FLOAT,false,28,4*offset);
+    }
+    const view=gl.getUniformLocation(program,'view'), density=gl.getUniformLocation(program,'density');
+    gl.clearColor(0,0,0,1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    return {
+      resize(w,h,d){gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(view,w,h);gl.uniform1f(density,d);},
+      paint(data,count){
+        gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,count*7),gl.DYNAMIC_DRAW);
+        gl.drawArrays(gl.POINTS,0,count);
+      }
+    };
+  }
+  function makeCanvas2D() {
+    const ctx=canvas.getContext('2d',{alpha:false});
+    const cache=new Map();
+    function sprite(kind,r,g,b) {
+      // A small quantized atlas keeps the fallback affordable on integrated graphics.
+      const key=(((kind*16+r)*16+g)*16+b);
+      if(cache.has(key)) return cache.get(key);
+      const tile=document.createElement('canvas'); tile.width=tile.height=32;
+      const c=tile.getContext('2d'), rgb=[r*17,g*17,b*17].join(',');
+      const grad=c.createRadialGradient(16,16,0,16,16,16);
+      const stops=kind===0?[[0,1],[.30,.96],[1,0]]:kind===3?[[0,.85],[.63,.68],[.84,.93],[1,0]]:[[0,1],[.11,.92],[.26,.41],[.56,.09],[1,0]];
+      for(const [pos,alpha] of stops) grad.addColorStop(pos,'rgba('+rgb+','+alpha+')');
+      c.fillStyle=grad; c.fillRect(0,0,32,32);
+      if(kind===2) {
+        c.fillStyle='rgba('+rgb+',.63)'; c.beginPath(); c.moveTo(16,0); c.lineTo(17,15); c.lineTo(32,16);
+        c.lineTo(17,17); c.lineTo(16,32); c.lineTo(15,17); c.lineTo(0,16); c.lineTo(15,15); c.closePath(); c.fill();
+      }
+      if(kind===3) { c.fillStyle='rgba(255,239,198,.82)'; c.beginPath(); c.arc(11,10,2.5,0,TAU); c.fill(); }
+      cache.set(key,tile); return tile;
+    }
+    return {resize(w,h,d){ctx.setTransform(d,0,0,d,0,0);},paint(data,count){
+      ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#000'; ctx.fillRect(0,0,width,height);
+      ctx.globalCompositeOperation='lighter';
+      for(let i=0;i<count*7;i+=7) {
+        const size=data[i+2], kind=data[i+6];
+        const tile=sprite(kind,Math.round(clamp(data[i+3],0,1)*15),Math.round(clamp(data[i+4],0,1)*15),Math.round(clamp(data[i+5],0,1)*15));
+        ctx.drawImage(tile,data[i]-size/2,data[i+1]-size/2,size,size);
+      }
+    }};
+  }
+  let renderer, fallback=false;
+  try {
+    const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,powerPreference:'low-power'});
+    if(!gl) throw Error('WebGL unavailable');
+    renderer=makeGL(gl);
+  } catch (_) {
+    const replacement=canvas.cloneNode(false); canvas.replaceWith(replacement); canvas=replacement;
+    renderer=makeCanvas2D(); fallback=true;
+  }
+  const active=particles.filter(p=>!fallback || p.shape!==0 || p.star || random()<.25);
+  const stream=new Float32Array(active.length*7);
+  let width=0,height=0,scale=1,centerY=0;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let time=reduced?7:0, yaw=-.29, pitch=.075, paused=reduced;
+  function resize(){
+    width=canvas.clientWidth; height=canvas.clientHeight;
+    const d=Math.min(window.devicePixelRatio||1,fallback?1.5:2);
+    canvas.width=Math.max(1,Math.round(width*d)); canvas.height=Math.max(1,Math.round(height*d));
+    const availableHeight=Math.max(1,height);
+    scale=Math.min(availableHeight*.93/2.91,width*.91/1.95);
+    centerY=availableHeight*.50+.085*scale+4;
+    renderer.resize(width,height,d);
+  }
+  function draw(){
+    const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+    const starYaw=.27*Math.sin(yaw), sc=Math.cos(starYaw), ss=Math.sin(starYaw);
+    const unit=clamp(scale/240,.53,2.70), clock=time*1.35;
+    let j=0;
+    for(const p of active){
+      const progress=clamp((time-p.delay)/p.duration,0,1);
+      const fit=smooth(progress);
+      let x=p.x, y=p.y, z=p.z;
+      if(fit<1){
+        // End each orbit tangent to its bough. Wrap the angle to avoid long reverse loops.
+        const start=p.startAngle+Math.min(time,p.delay)*.25*p.drift;
+        let arc=(p.angle-start)%TAU; if(arc<0) arc+=TAU;
+        const a=start+(1-Math.pow(1-progress,2))*arc;
+        const r=mix(p.startRadius,p.radius,fit)+.12*Math.sin(Math.PI*progress);
+        x=r*Math.cos(a); z=r*Math.sin(a);
+        y=mix(p.startY,p.y,fit)+.19*Math.sin(Math.PI*progress+p.phase)*(1-fit);
+      }
+      const c=p.star?sc:cy, s=p.star?ss:sy;
+      const horizontal=x*c-z*s, forward=x*s+z*c;
+      const vertical=y*cp-forward*sp, depth=forward*cp+y*sp, perspective=5.4/(5.4-depth);
+      const px=width*.5+horizontal*perspective*scale, py=centerY-vertical*perspective*scale;
+      if(px < -32 || px>width+32 || py < -32 || py>height+32) continue;
+      const front=clamp(.5+.5*forward/Math.max(.14,p.radius),0,1);
+      const depthLight=p.star?1:mix(1,.25+.75*front,fit);
+      const wave=Math.sin(clock*p.twinkle+p.phase);
+      let twinkle=p.shape===2 ? .58+.60*Math.pow(.5+.5*wave,3) : p.shape===1 ? .81+.19*wave : .94+.06*wave;
+      if(p.shape===3) twinkle=1;
+      const gain=p.brightness*depthLight*twinkle*mix(p.looseLight,1,fit);
+      const size=Math.max(.68,p.size*unit*perspective*mix(.74,1,fit));
+      stream[j++]=px; stream[j++]=py; stream[j++]=size;
+      const warmth=(1-fit)*.83;
+      stream[j++]=mix(p.color[0],1.0,warmth)*gain;
+      stream[j++]=mix(p.color[1],.72,warmth)*gain;
+      stream[j++]=mix(p.color[2],.42,warmth)*gain;
+      stream[j++]=p.shape;
+    }
+    renderer.paint(stream,j/7);
+    document.getElementById('lights').dispatchEvent(new CustomEvent('tree-frame', {
+      detail: { time, width, height, scale, centerY, cy, sy, cp, sp }
+    }));
+  }
+  let pointer=null,lastX=0,lastY=0,fling=0,lastMove=0;
+  function release(e) {
+    if(pointer!==e.pointerId)return;
+    pointer=null;
+    if(performance.now()-lastMove>100) fling=0;
+    if(canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(pointer!==null || e.button!==0)return;
+    pointer=e.pointerId; lastX=e.clientX; lastY=e.clientY; lastMove=performance.now();
+    fling=0; canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(pointer!==e.pointerId)return;
+    const now=performance.now(), dx=e.clientX-lastX,dy=e.clientY-lastY;
+    const change=dx*3.9/Math.max(width*.64,260);
+    yaw+=change; pitch=clamp(pitch+dy*.003,-.32,.43);
+    fling=clamp(change/Math.max(.012,(now-lastMove)/1000),-2.4,2.4);
+    lastX=e.clientX; lastY=e.clientY; lastMove=now;
+    if(paused) draw();
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,release);
+  const pauseButton=document.getElementById('pause');
+  function updatePause(){
+    document.getElementById('pauseLabel').textContent=paused?'继续':'暂停';
+    document.getElementById('pauseIcon').toggleAttribute('hidden',paused);
+    document.getElementById('playIcon').toggleAttribute('hidden',!paused);
+  }
+  function togglePause(){paused=!paused;fling=0;updatePause();}
+  function replay(){time=0; yaw=-.29; pitch=.075; fling=0; paused=false; updatePause(); draw();}
+  pauseButton.addEventListener('click',togglePause); document.getElementById('replay').addEventListener('click',replay);
+  window.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')||e.target.closest('button,input,textarea'))return;
+    switch(e.key){
+      case ' ':if(!e.repeat)togglePause();break;
+      case 'r':case 'R':if(!e.repeat)replay();break;
+      case 'ArrowLeft':yaw-=.09;break; case 'ArrowRight':yaw+=.09;break;
+      case 'ArrowUp':pitch=clamp(pitch-.04,-.32,.43);break;
+      case 'ArrowDown':pitch=clamp(pitch+.04,-.32,.43);break;
+      default:return;
+    }
+    e.preventDefault();draw();
+  });
+  let previous=null;
+  function frame(now) {
+    const delta=previous===null?0:Math.min(.10,(now-previous)/1000); previous=now;
+    if(!paused && !document.hidden) {
+      time+=delta;
+      if(pointer===null){yaw+=delta*(.134+fling);fling*=Math.exp(-3.5*delta);}
+      draw();
+    }
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize',()=>{resize();draw();});
+  document.addEventListener('visibilitychange',()=>{previous=null;});
+  // Rebuild the program and its buffers if the browser recycles the graphics context.
+  canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
+  canvas.addEventListener('webglcontextrestored',()=>{renderer=makeGL(canvas.getContext('webgl'));resize();draw();});
+  document.getElementById('lights').addEventListener('lights-changed', draw);
+  resize();updatePause();draw();requestAnimationFrame(frame);
+})();
+</script>
+<script src="./guestbook.js" defer></script>
+</body>
+</html>

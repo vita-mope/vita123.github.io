@@ -14,7 +14,6 @@ const message = get('message');
 const send = get('send-message');
 const formError = get('form-error');
 const colors = ['#ffdc83', '#fa93a1', '#90eada', '#c3b6ff', '#9ccaff'];
-const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
 const length = value => Array.from(value).length;
 
 let ornaments = [];
@@ -39,9 +38,7 @@ function authorOf(item) {
 }
 
 function readMessage(item) {
-  get('read-title').textContent = authorOf(item) + '的留言';
-  get('read-body').textContent = item.message;
-  get('read-date').textContent = dateFormat.format(new Date(item.createdAt));
+  get('read-title').textContent = authorOf(item) + '的留言灯';
   readDialog.showModal();
 }
 
@@ -56,8 +53,8 @@ function renderMessages(items) {
     bulb.type = 'button';
     bulb.className = 'light';
     bulb.style.setProperty('--glow', colors[item.id % colors.length]);
-    bulb.setAttribute('aria-label', '读' + authorOf(item) + '的留言');
-    bulb.title = authorOf(item) + '的留言';
+    bulb.setAttribute('aria-label', '查看' + authorOf(item) + '的留言灯');
+    bulb.title = authorOf(item) + '的留言灯';
     bulb.addEventListener('click', () => readMessage(item));
     layer.appendChild(bulb);
 
@@ -66,9 +63,7 @@ function renderMessages(items) {
     open.type = 'button';
     const name = document.createElement('strong');
     name.textContent = authorOf(item);
-    const preview = document.createElement('span');
-    preview.textContent = item.message;
-    open.append(name, preview);
+    open.appendChild(name);
     open.addEventListener('click', () => readMessage(item));
     entry.appendChild(open);
     list.appendChild(entry);
@@ -115,10 +110,10 @@ async function loadPage(cursor = null, { background = false, focus = false, stat
     get('older-messages').hidden = nextBefore === null;
     get('latest-messages').hidden = before === null;
     get('list-status').textContent = page.items.length
-      ? (before === null ? '最新留言' : '更早的留言')
+      ? (before === null ? '最新挂上的灯' : '更早挂上的灯')
       : '还没有留言，来挂第一盏灯吧。';
     const text = page.items.length
-      ? (before === null ? '点亮一盏灯，也读读别人想说的话' : '正在查看更早的留言灯')
+      ? (before === null ? '点一盏灯，看看是谁挂的' : '正在查看更早的留言灯')
       : '还没有留言灯，来点亮第一盏吧';
     if (!background || get('tree-status').textContent !== '你的留言灯亮了！') {
       get('tree-status').textContent = status || text;

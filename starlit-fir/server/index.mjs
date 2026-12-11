@@ -56,6 +56,97 @@ async function parseMessage(request) {
   return { nickname, message, key: data.key.toLowerCase() };
 }
 
+function getCursor(url) {
+  const before = url.searchParams.get('before');
+  const cursor = before === null ? Number.MAX_SAFE_INTEGER : Number(before);
+  if (!Number.isSafeInteger(cursor) || cursor < 1) {
+    throw new RequestError(400, '留言灯页码无效。');
+  }
+  return cursor;
+}
+
+function paginate(results) {
+  const items = results.slice(0, pageSize);
+  return { items, nextBefore: results.length > pageSize ? items.at(-1).id : null };
+}
+
+const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeHtml = value => String(value).replace(/[&<>"']/g, character => entities[character]);
+
+function ownerPage(title, content, status = 200) {
+  return new Response(`<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} · 星芒圣诞树</title>
+<style>
+  :root { color-scheme: dark; }
+  body { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem; color: #f8f2e5;
+    background: #0b0a08; font: 1rem/1.65 system-ui, sans-serif; }
+  h1, h2 { line-height: 1.3; }
+  h2 { margin: 0; font-size: 1.125rem; overflow-wrap: anywhere; }
+  article { margin: 1rem 0; padding: 1rem 1.2rem; border: 1px solid #423625;
+    border-radius: 12px; background: #14120e; }
+  article p { margin-bottom: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  time { color: #bfb39b; font-size: .875rem; }
+  a { color: #f5d899; text-underline-offset: .2em; }
+  footer { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+</style>
+<main><h1>${title}</h1>${content}</main>
+</html>`, {
+    status,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'private, no-store, max-age=0',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow'
+    }
+  });
+}
+
+async function handleOwner(request, url, env) {
+  if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+
+  // Sites supplies these headers after authenticating the visitor at the edge.
+  const userId = request.headers.get('oai-authenticated-user-id');
+  const email = request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
+  const owner = env.GUESTBOOK_OWNER_EMAIL?.trim().toLowerCase();
+  if (!userId || !email) {
+    return ownerPage('树主收件箱',
+      '<p><a href="/signin-with-chatgpt?return_to=%2Fowner" target="_top">使用树主的 ChatGPT 账号登录</a></p>',
+      401);
+  }
+  if (!owner || email !== owner) {
+    return ownerPage('树主收件箱', '<p>只有树主账号能打开这里。</p>', 403);
+  }
+
+  try {
+    const cursor = getCursor(url);
+    const { results } = await env.DB.prepare(
+      'SELECT id, nickname, message, created_at AS createdAt FROM messages WHERE id < ? ORDER BY id DESC LIMIT ?'
+    ).bind(cursor, pageSize + 1).all();
+    const { items, nextBefore } = paginate(results);
+    const cards = items.map(item => {
+      const date = escapeHtml(item.createdAt);
+      const day = date.slice(0, 10);
+      return `<article><h2>${escapeHtml(item.nickname || '匿名')}</h2>
+      <time datetime="${date}">${day}</time><p>${escapeHtml(item.message)}</p></article>`;
+    }).join('');
+    const older = nextBefore === null ? '' : `<a href="/owner?before=${nextBefore}">更早的留言</a>`;
+    const latest = url.searchParams.has('before') ? '<a href="/owner">回到最新</a>' : '';
+    return ownerPage('树主收件箱', (cards || '<p>这里还没有留言。</p>') +
+      `<footer>${latest}${older}<a href="/">回到圣诞树</a></footer>`);
+  } catch (error) {
+    if (error instanceof RequestError) {
+      return ownerPage('树主收件箱', '<p>这个留言页码无效。<a href="/owner">回到最新</a></p>', error.status);
+    }
+    console.error('Christmas guestbook owner read failed', error.name);
+    return ownerPage('树主收件箱', '<p>暂时读不了留言，请刷新重试。</p>', 503);
+  }
+}
+
 async function handleMessages(request, url, db) {
   const origin = request.headers.get('origin');
   const headers = new Headers({
@@ -77,16 +168,11 @@ async function handleMessages(request, url, db) {
   }
   try {
     if (request.method === 'GET') {
-      const before = url.searchParams.get('before');
-      const cursor = before === null ? Number.MAX_SAFE_INTEGER : Number(before);
-      if (!Number.isSafeInteger(cursor) || cursor < 1) {
-        throw new RequestError(400, '留言页码无效。');
-      }
+      const cursor = getCursor(url);
       const { results } = await db.prepare(
-        'SELECT id, nickname, message, created_at AS createdAt FROM messages WHERE id < ? ORDER BY id DESC LIMIT ?'
+        'SELECT id, nickname FROM messages WHERE id < ? ORDER BY id DESC LIMIT ?'
       ).bind(cursor, pageSize + 1).all();
-      const items = results.slice(0, pageSize);
-      return reply({ items, nextBefore: results.length > pageSize ? items.at(-1).id : null });
+      return reply(paginate(results));
     }
 
     if (request.method === 'POST') {
@@ -109,6 +195,7 @@ async function handleMessages(request, url, db) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/owner') return handleOwner(request, url, env);
     if (url.pathname === '/api/messages') return handleMessages(request, url, env.DB);
 
     const asset = assets[url.pathname];

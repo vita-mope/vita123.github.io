@@ -106,25 +106,22 @@ dialog::backdrop { background: #0009; }
 .field textarea { min-height: 112px; resize: vertical; }
 input:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); }
 #char-count { display: block; text-align: right; color: var(--muted); font-size: .875rem; margin-top: 5px; }
-.hint, .message-date, .list-status {
+.hint, .list-status {
   color: var(--muted);
   font-size: .875rem;
   line-height: 1.5;
 }
 .form-error { color: #ffbfaa; }
-.message-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .message-list { padding: 0; list-style: none; }
 .message-list li + li { border-top: 1px solid var(--line); }
 .message-list button {
   width: 100%;
   min-height: 46px;
   padding: 10px 8px;
-  display: grid;
-  grid-template-columns: minmax(0, 7em) minmax(0, 1fr);
   text-align: left;
   border-radius: 9px;
 }
-.message-list strong, .message-list span { overflow: hidden; text-overflow: ellipsis; }
+.message-list strong { overflow: hidden; text-overflow: ellipsis; }
 .message-list strong { color: var(--gold); }
 .list-nav { display: flex; flex-wrap: wrap; justify-content: space-between; }
 @media (max-height: 480px) {

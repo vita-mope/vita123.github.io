@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>星芒圣诞树 · 留言灯</title>
-<meta name="description" content="把想说的话挂成一盏灯。点亮粒子圣诞树，也读读树上的留言。">
+<meta name="description" content="把想说的话挂成一盏灯。留言只给树主看。">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -25,7 +25,7 @@
   [hidden] { display: none !important; }
   .sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 </style>
-<link rel="stylesheet" href="./guestbook.css">
+<link rel="stylesheet" href="./guestbook.css?v=private-letters">
 </head>
 <body>
 <header class="fir-heading">
@@ -38,7 +38,7 @@
 </main>
 <nav class="controls guest-controls" aria-label="圣诞树留言">
   <button class="primary" id="write-message">挂一盏留言灯</button>
-  <button id="browse-messages">读留言</button>
+  <button id="browse-messages">看留言灯</button>
 </nav>
 <nav class="controls" aria-label="动画控制">
   <button id="replay" title="重新聚合 (R)">
@@ -55,7 +55,7 @@
     <button type="button" data-close aria-label="关闭">关闭</button>
   </div>
   <form id="message-form">
-    <p class="hint">留言会公开展示。请勿填写真实姓名、联系方式或其他个人信息。</p>
+    <p class="hint">只有树主能读到留言。其他访客只看得到灯和署名。请勿填写真实姓名或联系方式。</p>
     <label><input type="checkbox" id="anonymous" checked> 匿名留言</label>
     <label class="field" id="nickname-field" hidden>昵称
       <input id="nickname" autocomplete="off" disabled>
@@ -70,15 +70,15 @@
 </dialog>
 <dialog id="list-dialog" aria-labelledby="list-title">
   <div class="dialog-head">
-    <h2 id="list-title">树上的留言</h2>
+    <h2 id="list-title">树上的留言灯</h2>
     <button type="button" data-close aria-label="关闭">关闭</button>
   </div>
   <p class="list-status" id="list-status" role="status"></p>
   <ul class="message-list" id="message-list"></ul>
-  <nav class="list-nav" aria-label="留言翻页">
+  <nav class="list-nav" aria-label="留言灯翻页">
     <button type="button" id="latest-messages" hidden>回到最新</button>
     <button type="button" id="refresh-messages">刷新</button>
-    <button type="button" id="older-messages" hidden>更早的留言</button>
+    <button type="button" id="older-messages" hidden>更早的灯</button>
   </nav>
 </dialog>
 <dialog id="read-dialog" aria-labelledby="read-title">
@@ -86,8 +86,7 @@
     <h2 id="read-title"></h2>
     <button type="button" data-close aria-label="关闭">关闭</button>
   </div>
-  <p class="message-date" id="read-date"></p>
-  <p class="message-body" id="read-body"></p>
+  <p class="hint">只有树主能读到这盏灯里的留言。</p>
 </dialog>
 <noscript>请在浏览器中启用 JavaScript 以运行动画。</noscript>
 <script>
@@ -443,6 +442,6 @@
   resize();updatePause();draw();requestAnimationFrame(frame);
 })();
 </script>
-<script src="./guestbook.js" defer></script>
+<script src="./guestbook.js?v=private-letters" defer></script>
 </body>
 </html>

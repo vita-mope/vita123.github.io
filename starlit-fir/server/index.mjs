@@ -119,7 +119,9 @@ async function handleOwner(request, url, env) {
       401);
   }
   if (!owner || email !== owner) {
-    return ownerPage('树主收件箱', '<p>只有树主账号能打开这里。</p>', 403);
+    return ownerPage('树主收件箱',
+      '<p>只有树主账号能打开这里。</p><p><a href="/signout-with-chatgpt?return_to=%2Fowner" target="_top">退出以切换账号</a></p>',
+      403);
   }
 
   try {
@@ -137,7 +139,7 @@ async function handleOwner(request, url, env) {
     const older = nextBefore === null ? '' : `<a href="/owner?before=${nextBefore}">更早的留言</a>`;
     const latest = url.searchParams.has('before') ? '<a href="/owner">回到最新</a>' : '';
     return ownerPage('树主收件箱', (cards || '<p>这里还没有留言。</p>') +
-      `<footer>${latest}${older}<a href="/">回到圣诞树</a></footer>`);
+      `<footer>${latest}${older}<a href="/">回到圣诞树</a><a href="/signout-with-chatgpt?return_to=%2Fowner" target="_top">退出登录</a></footer>`);
   } catch (error) {
     if (error instanceof RequestError) {
       return ownerPage('树主收件箱', '<p>这个留言页码无效。<a href="/owner">回到最新</a></p>', error.status);
